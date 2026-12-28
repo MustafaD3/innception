@@ -4,6 +4,21 @@
 
 Use a Debian 12 or 13 VM with a sudo-enabled user, internet access and free port 443. From the repository root, run `make`. It installs Docker Engine, Buildx and Compose, creates local settings and passwords, prepares storage, maps the site name to localhost and starts the site. The certificate is self-signed.
 
+### Configuration files and secrets
+
+On the first run, setup copies `srcs/.env.example` to `srcs/.env`. To change a value before the site is installed, make that copy yourself and edit it, then run `make`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DOMAIN_NAME` | Site hostname |
+| `DB_NAME`, `DB_USER` | WordPress database and its account (letters, digits and `_`; the user cannot be `root`) |
+| `WP_TITLE` | Site title |
+| `WP_OWNER`, `WP_OWNER_EMAIL` | Administrator account; the name must not contain `admin` |
+| `WP_READER`, `WP_READER_EMAIL` | Subscriber account |
+| `HTTPS_PORT`, `DB_PORT`, `FPM_PORT` | Ports, by default `443`, `3306` and `9000` |
+
+Setup also creates four random passwords in `secrets/`: `db_password.txt`, `db_root_password.txt`, `wp_owner_password.txt` and `wp_reader_password.txt`. Git ignores `secrets/` and `srcs/.env`.
+
 ## 2. Prepare storage
 
 The setup uses the default Docker data root and a local filesystem such as ext4. The local volume driver uses [OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) with an empty lower layer and a separate work directory per volume. The writable layers persist across `make down` and rebuilds. Setup stops if Docker storage overlaps the project data directory.
