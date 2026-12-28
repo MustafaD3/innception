@@ -2,7 +2,7 @@
 
 ## 1. Fresh installation
 
-Use a Debian 12 or 13 VM with a sudo-enabled user, internet access and free port 443. From the repository root, run `make`. It installs Docker Engine, Buildx and Compose, creates local settings and passwords, prepares storage, maps the site name to localhost and starts the site. The certificate is self-signed.
+Use a Debian VM with a sudo-enabled user, internet access and free port 443. Install `make`, `openssl` and Docker first; `docker compose version` must work. On Debian 13, `sudo apt install make openssl docker.io docker-compose` provides them. From the repository root, run `make`. It creates local settings and passwords, prepares storage, maps the site name to localhost and starts the site. The certificate is self-signed.
 
 ### Configuration files and secrets
 
@@ -21,7 +21,7 @@ Setup also creates four random passwords in `secrets/`: `db_password.txt`, `db_r
 
 ## 2. Prepare storage
 
-The setup uses the default Docker data root and a local filesystem such as ext4. The local volume driver uses [OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) with an empty lower layer and a separate work directory per volume. The writable layers persist across `make down` and rebuilds. Setup stops if Docker storage overlaps the project data directory.
+The setup uses the default Docker data root and a local filesystem such as ext4. The local volume driver uses [OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) with an empty lower layer and a separate work directory per volume. The writable layers persist across `make down` and rebuilds. Keep Docker storage outside the project data directory.
 
 | Volume | Container path | VM directory |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ For an existing Docker installation or site, check `sudo docker info --format '{
 
 ## 3. Existing site
 
-Removing Docker volumes can leave the VM directories above intact. Restore the original `srcs/.env` and `secrets/` in the new clone before running `make`. Setup refuses to generate new credentials when it detects existing site data. New password files cannot reset existing database accounts. Keep the local configuration and all four [password files](USER_DOC.md#sign-in) out of Git.
+Removing Docker volumes can leave the VM directories above intact. Restore the original `srcs/.env` and `secrets/` in the new clone before running `make`. Setup generates any missing password file, even when site data already exists. New password files cannot reset existing database accounts. Keep the local configuration and all four [password files](USER_DOC.md#sign-in) out of Git.
 
 ## 4. Build and run
 

@@ -8,7 +8,7 @@ Inception runs a WordPress site on a Debian VM. Docker Compose separates the web
 
 ## Instructions
 
-On a fresh Debian 12 or 13 VM with sudo and internet access, run `make` from the repository root. It installs Docker, creates local configuration and passwords, prepares storage, builds the services and starts the site. Open [mdalkili.42.fr](https://mdalkili.42.fr/) in the VM; the certificate is self-signed. Use `make down` to stop the site and keep its data. See the [developer guide](DEV_DOC.md) before using an existing site, and the [user guide](USER_DOC.md) for sign-in and checks.
+On a Debian VM with sudo, internet access, `make`, `openssl`, Docker and the `docker compose` command installed, run `make` from the repository root. It creates local configuration and passwords, prepares storage, builds the services and starts the site. Open [mdalkili.42.fr](https://mdalkili.42.fr/) in the VM; the certificate is self-signed. Use `make down` to stop the site and keep its data. See the [developer guide](DEV_DOC.md) before using an existing site, and the [user guide](USER_DOC.md) for sign-in and checks.
 
 ## Project description
 
