@@ -4,7 +4,7 @@ NGINX serves the site over HTTPS. WordPress manages pages and media. MariaDB sto
 
 ## Start and stop
 
-After [manual preparation](DEV_DOC.md), open a terminal in the project folder on the VM.
+After checking the [prerequisites](DEV_DOC.md#1-fresh-installation), open a terminal in the project folder on the VM.
 
 | Command | Action |
 | --- | --- |
