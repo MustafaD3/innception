@@ -20,6 +20,7 @@ server {
         try_files $uri =404;
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param HTTP_HOST $DOMAIN_NAME$PORT_SUFFIX;
         fastcgi_pass wordpress:${FPM_PORT};
     }
 }
