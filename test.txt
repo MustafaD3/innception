@@ -1,0 +1,53 @@
+INCEPTION TEST LISTESI  (teslimden once bu dosyayi sil)
+Komutlar repo kok klasorunde calistirilir.
+
+dc() { sudo docker compose -f srcs/docker-compose.yml "$@"; }
+
+--- 0. Temizlik (DIKKAT: VM'deki TUM docker verisini ve site verisini siler)
+docker stop $(docker ps -qa); docker rm $(docker ps -qa); docker rmi -f $(docker images -qa); docker volume rm $(docker volume ls -q); docker network rm $(docker network ls -q) 2>/dev/null
+sudo rm -rf /home/mdalkili/data/*
+  (docker izin hatasi verirse her docker komutunun basina sudo ekle)
+
+--- 1. Dosyalar
+git ls-files                      # secrets/ ve srcs/.env olmamali
+grep -n "networks" srcs/docker-compose.yml
+grep -rnE "network: *host|links:|--link|tail -f|sleep infinity|while true" Makefile srcs   # bos cikmali
+grep -rn "^FROM" srcs/requirements        # debian:bookworm
+grep -i nginx srcs/requirements/wordpress/Dockerfile srcs/requirements/mariadb/Dockerfile   # bos cikmali
+
+--- 2. Calistir
+make
+dc ps                             # 3 container calisiyor, mariadb healthy
+dc logs --tail=30
+sudo docker images                # mariadb, wordpress, nginx
+sudo docker network ls            # inception_inception
+sudo docker volume ls
+sudo docker volume inspect inception_db inception_wp    # /home/mdalkili/data/...
+
+--- 3. HTTPS
+curl -I http://mdalkili.42.fr     # baglanamamali
+curl -vkI https://mdalkili.42.fr 2>&1 | grep "SSL connection"
+
+--- 4. WordPress (tarayicida)
+https://mdalkili.42.fr            # kurulum ekrani gorunmemeli
+cat secrets/wp_reader_password.txt    # kullanici: mdalkili   -> yorum ekle
+cat secrets/wp_owner_password.txt     # kullanici: mdalkili42 -> /wp-admin, sayfa duzenle
+
+--- 5. MariaDB
+cat secrets/db_root_password.txt
+dc exec mariadb mariadb -u root -p
+  USE inception;
+  SHOW TABLES;
+  SELECT user_login FROM wp_users;
+  SELECT comment_author, comment_content FROM wp_comments;
+
+--- 6. Kalicilik
+sudo reboot
+make                              # yorum ve sayfa degisikligi durmali
+
+--- 7. Port degistirme
+nano srcs/.env                    # HTTPS_PORT=8443
+make re
+dc ps
+https://mdalkili.42.fr:8443       # acilmali
+# sonra HTTPS_PORT=443 yap ve tekrar: make re
