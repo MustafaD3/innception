@@ -1,0 +1,149 @@
+INCEPTION SORU LİSTESİ  (teslimden önce bu dosyayı sil)
+Her maddeyi kontrol et, doğruysa [ ] içine x koy.
+Komutlar repo kök klasöründe çalışır. Önce şunu tanımla:
+dc() { sudo docker compose -f srcs/docker-compose.yml "$@"; }
+5. maddeden itibaren çalışan sistem için önce: make
+
+=== ÖN KONTROL VE GENEL TALİMATLAR ===
+
+[ ] 1. Git'te hiç şifre olmadığını nasıl gösterirsin?
+    Komut : git ls-files ; git log --all --name-only --pretty=format: | sort -u
+    Beklenen: secrets/ ve srcs/.env listede yok. Sadece srcs/.env.example var (şifre içermez).
+
+[ ] 2. Yapılandırma dosyaları ve Makefile nerede?
+    Komut : ls ; ls srcs srcs/requirements/*
+    Beklenen: Makefile kökte, geri kalan yapılandırma srcs/ içinde.
+
+[ ] 3. network: host, links: veya --link var mı? Network satırını göster.
+    Komut : grep -rnE "network: *host|links:|--link" Makefile srcs
+            grep -n "networks" srcs/docker-compose.yml
+    Beklenen: ilk komut boş, ikincisi networks satırlarını gösterir.
+
+[ ] 4. tail -f, bash, sonsuz döngü veya arka planda program var mı?
+    Komut : grep -rnE "tail -f|sleep infinity|while true|bash" srcs
+            grep -rn "exec " srcs/requirements/*/tools
+    Beklenen: ilk komut boş. Her script exec ile sunucuyu ön planda başlatır.
+
+[ ] 5. Hangi temel imaj, neden o sürüm?
+    Komut : grep -rn "^FROM" srcs/requirements
+    Beklenen: debian:bookworm. Güncel stable Trixie, subject bir öncekini istiyor.
+
+=== GENEL ANLATIM ===
+
+[ ] 6. Docker ve Docker Compose nasıl çalışır?
+    Cevap : Docker, Dockerfile'dan image build eder ve onu izole container olarak çalıştırır.
+            Compose birden çok container'ı, network'ü ve volume'u tek YAML dosyasından yönetir.
+
+[ ] 7. Compose ile ve Compose'suz image kullanmanın farkı?
+    Cevap : Image aynıdır. Compose olmadan network, volume, port ve secret'ları
+            docker run ile elle vermek gerekir.
+
+[ ] 8. Docker'ın VM'ye göre faydası?
+    Cevap : Container host kernel'ini paylaşır; daha hafif ve hızlı açılır.
+            VM kendi kernel'i olan tam bir işletim sistemi çalıştırır.
+
+[ ] 9. Klasör yapısı neden böyle?
+    Cevap : Her servisin Dockerfile'ı, ayarı ve script'i kendi klasöründe.
+            Subject bunu istiyor. Şifreler git dışındaki secrets/ içinde.
+
+=== DOKÜMANLAR ===
+
+[ ] 10. README'nin ilk satırı ve zorunlu bölümleri?
+    Komut : head -1 README.md ; grep "^## " README.md
+    Beklenen: italik "This project has been created as part of the 42 curriculum by mdalkili."
+              Description, Instructions, Project description, Resources (AI kullanımı dahil).
+
+[ ] 11. USER_DOC.md ve DEV_DOC.md ne anlatıyor?
+    Komut : cat USER_DOC.md DEV_DOC.md
+    Cevap : USER_DOC kullanıcı için: başlatma, giriş, şifreler, kontrol.
+            DEV_DOC geliştirici için: kurulum, komutlar, verinin yeri.
+
+=== TEMEL KURULUM VE DOCKER ===
+
+[ ] 12. Siteye hangi port ve protokolden erişiliyor? HTTP kapalı mı?
+    Komut : curl -I http://mdalkili.42.fr ; curl -kI https://mdalkili.42.fr
+    Beklenen: http bağlanamaz, https (443) 200 döner.
+
+[ ] 13. Kaç Dockerfile var? Hazır imaj kullanıldı mı?
+    Komut : find srcs -name Dockerfile
+    Beklenen: 3 dosya, boş değil. Sadece Debian temel imajı kullanılıyor.
+
+[ ] 14. Image adları servis adlarıyla aynı mı?
+    Komut : sudo docker images
+    Beklenen: mariadb, wordpress, nginx (etiket: inception).
+
+[ ] 15. make ne yapıyor?
+    Komut : cat Makefile
+    Cevap : .env ve şifreleri oluşturur, domain'i /etc/hosts'a ekler,
+            veri klasörlerini açar, docker compose up -d --build çalıştırır.
+
+=== NETWORK VE NGINX ===
+
+[ ] 16. Docker network nedir? Göster.
+    Komut : sudo docker network ls
+    Beklenen: inception_inception. Container'lar birbirine servis adıyla ulaşır.
+
+[ ] 17. Container'lar oluşmuş mu?
+    Komut : dc ps
+    Beklenen: 3 container Up, mariadb healthy, port sadece nginx'te (443).
+
+[ ] 18. TLS 1.2 veya 1.3 kullanıldığını kanıtla.
+    Komut : curl -vkI https://mdalkili.42.fr 2>&1 | grep "SSL connection"
+            curl -kI --tlsv1.1 --tls-max 1.1 https://mdalkili.42.fr
+    Beklenen: ilki TLSv1.3 (veya 1.2), ikincisi hata verir.
+
+=== WORDPRESS ===
+
+[ ] 19. WordPress Dockerfile'ında NGINX var mı? PHP-FPM ne yapar?
+    Komut : grep -i nginx srcs/requirements/wordpress/Dockerfile
+    Beklenen: boş. PHP-FPM, nginx'ten gelen PHP isteklerini çalıştırıp sonucu geri verir.
+
+[ ] 20. WordPress volume'u /home/mdalkili/data altında mı?
+    Komut : sudo docker volume ls ; sudo docker volume inspect inception_wp
+    Beklenen: device = /home/mdalkili/data/wordpress
+
+[ ] 21. Kullanıcıyla yorum ekle. Hangi hesap, şifre nerede?
+    Komut : cat secrets/wp_reader_password.txt
+    Cevap : kullanıcı mdalkili. Yorum onay beklerse admin panelinden onayla.
+
+[ ] 22. Admin kullanıcı adı kurala uyuyor mu?
+    Komut : dc exec wordpress wp --allow-root user list --fields=user_login,roles
+    Beklenen: mdalkili42 administrator ("admin" geçmiyor).
+
+[ ] 23. Admin panelinden sayfa düzenle.
+    Komut : cat secrets/wp_owner_password.txt
+    Adım  : https://mdalkili.42.fr/wp-admin -> Pages -> düzenle -> Update -> sitede kontrol et.
+
+=== MARIADB ===
+
+[ ] 24. Veritabanına nasıl giriş yapılır?
+    Komut : cat secrets/db_root_password.txt
+            dc exec mariadb mariadb -u root -p
+    Not   : MariaDB Dockerfile'ında nginx olmamalı:
+            grep -i nginx srcs/requirements/mariadb/Dockerfile   (boş)
+
+[ ] 25. Veritabanının boş olmadığını göster.
+    Komut : (24'teki oturumda) USE inception; SHOW TABLES;
+            SELECT comment_author, comment_content FROM wp_comments;
+    Beklenen: wp_ tabloları ve eklediğin yorum.
+
+[ ] 26. MariaDB volume'unun yolu?
+    Komut : sudo docker volume inspect inception_db
+    Beklenen: device = /home/mdalkili/data/mariadb
+
+=== KALICILIK VE DEĞİŞİKLİK ===
+
+[ ] 27. VM yeniden başlayınca ne yaparsın, veri neden kaybolmaz?
+    Komut : sudo reboot   (sonra)   make
+    Cevap : Veri container'da değil, diskte /home/mdalkili/data altında.
+    Beklenen: yorum ve sayfa değişikliği duruyor.
+
+[ ] 28. Bir servisin portunu değiştir.
+    Adım  : srcs/.env -> HTTPS_PORT, FPM_PORT veya DB_PORT değiştir -> make re
+    Kontrol: dc ps ; tarayıcıda https://mdalkili.42.fr:YENIPORT (HTTPS için)
+    Sonra eski değere döndür ve tekrar make re.
+
+=== BONUS ===
+
+[ ] 29. Bonus yapıldı mı?
+    Cevap : Hayır.
